@@ -2467,18 +2467,6 @@ function LandingPage({ onGetStarted, onPricing, onPrivacy, onTerms }) {
         </div>
       </section>
 
-      {/* Stats */}
-      <section className="py-10 border-y border-slate-100 dark:border-slate-800">
-        <div className="max-w-4xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-          {stats.map(s => (
-            <div key={s.label}>
-              <p className="text-3xl font-black text-violet-600 dark:text-violet-400">{s.value}</p>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 font-medium">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Features */}
       <section id="features" className="py-20 px-4">
         <div className="max-w-6xl mx-auto">
