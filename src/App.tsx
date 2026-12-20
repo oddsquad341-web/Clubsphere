@@ -1157,8 +1157,8 @@ function StudentDashboard({ setPage, isGuest, onLoginRequired }) {
         <p className="text-indigo-200 text-sm">{isGuest?"Sign in to register and follow clubs":`${events.filter(e=>e.status==="published").length} upcoming events · ${apps.length} registrations`}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <StatCard label="All Clubs" value="18" sub="Tap to explore" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("clubs")}/>
-        <StatCard label="Registrations" value={isGuest?"—":"3"} sub={isGuest?"Sign in":"All approved"} gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={isGuest?onLoginRequired:()=>setPage("applications")}/>
+        <StatCard label="All Clubs" value={String(dashClubs.length)} sub="Tap to explore" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("clubs")}/>
+        <StatCard label="Registrations" value={isGuest?"—":String(apps.length)} sub={isGuest?"Sign in":"Tap to view"} gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={isGuest?onLoginRequired:()=>setPage("applications")}/>
         <StatCard label="Clubs Followed" value={isGuest?"—":String(dashClubs.filter(c=>c.following).length)} sub={isGuest?"Sign in":"Tap to explore"} gradient="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={isGuest?onLoginRequired:()=>setPage("clubs")}/>
         <StatCard label="Unread Messages" value={isGuest?"—":"2"} sub={isGuest?"Sign in":"Tap to open"} gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={isGuest?onLoginRequired:()=>setPage("messages")}/>
       </div>
@@ -2197,7 +2197,8 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
   const { isDark, toggle: toggleDark } = useTheme();
   const { add } = useToast();
 
-  const goToPage = useCallback((p)=>{setPage(p);setSidebarOpen(false);},[]);
+  const goToPage = useCallback((p)=>{setPage(p);setSidebarOpen(false);window.history.pushState({page:p},"");},[]);
+  useEffect(()=>{ const onPop=(e)=>{ setPage(e.state?.page||"dashboard"); setSidebarOpen(false); }; window.addEventListener("popstate",onPop); return ()=>window.removeEventListener("popstate",onPop); },[]);
   const handleLoginRequired = useCallback(()=>{setScreen("auth");},[]);
   const { profile: myProfile } = useMyProfile();
   const notifState = useNotifications(screen==="app"&&!isGuest);
