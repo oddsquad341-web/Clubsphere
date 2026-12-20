@@ -140,7 +140,7 @@ const NAV = {
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "clubs", label: "Explore Clubs", icon: Users },
     { id: "applications", label: "My Applications", icon: FileText },
-    { id: "messages", label: "Messages", icon: MessageSquare, badge: 2 },
+    { id: "messages", label: "Notifications", icon: Bell },
     { id: "profile", label: "My Profile", icon: UserCircle },
   ],
   club: [
@@ -149,7 +149,7 @@ const NAV = {
     { id: "applications", label: "Applications", icon: FileText },
     { id: "announcements", label: "Announcements", icon: Megaphone },
     { id: "profile", label: "Club Profile", icon: Settings },
-    { id: "messages", label: "Messages", icon: MessageSquare, badge: 1 },
+    { id: "messages", label: "Notifications", icon: Bell },
     { id: "recruitment", label: "Team Recruitment", icon: UserPlus },
   ],
   faculty: [
@@ -158,7 +158,7 @@ const NAV = {
     { id: "applications", label: "Applications", icon: FileText },
     { id: "audit", label: "Audit Trail", icon: ClipboardList },
     { id: "profile", label: "Update Description", icon: Settings },
-    { id: "messages", label: "Messages", icon: MessageSquare, badge: 3 },
+    { id: "messages", label: "Notifications", icon: Bell },
     { id: "recruitment", label: "Team Recruitment", icon: UserPlus },
   ],
   techAdmin: [
@@ -1139,7 +1139,7 @@ function GuestBanner({ onLogin }) {
 
 // ─── STUDENT PAGES ────────────────────────────────────────────────────────────
 
-function StudentDashboard({ setPage, isGuest, onLoginRequired }) {
+function StudentDashboard({ setPage, isGuest, onLoginRequired, unread=0 }) {
   const { profile: me } = useMyProfile();
   const { events } = useEvents();
   const { apps } = useMyApps();
@@ -1160,7 +1160,7 @@ function StudentDashboard({ setPage, isGuest, onLoginRequired }) {
         <StatCard label="All Clubs" value={String(dashClubs.length)} sub="Tap to explore" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("clubs")}/>
         <StatCard label="Registrations" value={isGuest?"—":String(apps.length)} sub={isGuest?"Sign in":"Tap to view"} gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={isGuest?onLoginRequired:()=>setPage("applications")}/>
         <StatCard label="Clubs Followed" value={isGuest?"—":String(dashClubs.filter(c=>c.following).length)} sub={isGuest?"Sign in":"Tap to explore"} gradient="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={isGuest?onLoginRequired:()=>setPage("clubs")}/>
-        <StatCard label="Unread Messages" value={isGuest?"—":"2"} sub={isGuest?"Sign in":"Tap to open"} gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={isGuest?onLoginRequired:()=>setPage("messages")}/>
+        <StatCard label="Unread Notifications" value={isGuest?"—":String(unread)} sub={isGuest?"Sign in":"Tap to open"} gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={isGuest?onLoginRequired:()=>setPage("messages")}/>
       </div>
       <Card>
         <SectionHeader title="Upcoming Events" action="See all" onAction={()=>setPage("clubs")}/>
@@ -1335,6 +1335,33 @@ function StudentApplications() {
                 </div>
               </div>
             </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NotificationsPage({ notifs, markRead, markAll }) {
+  const typeColors = { success:"bg-emerald-100 dark:bg-emerald-900/30", event:"bg-violet-100 dark:bg-violet-900/30", reminder:"bg-amber-100 dark:bg-amber-900/30", announcement:"bg-blue-100 dark:bg-blue-900/30", warning:"bg-rose-100 dark:bg-rose-900/30" };
+  const unread = notifs.filter(n=>!n.read).length;
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div><h2 className="text-xl font-bold text-slate-800 dark:text-white">Notifications</h2><p className="text-slate-400 text-sm">{unread>0?`${unread} unread`:"You're all caught up"}</p></div>
+        {unread>0&&<button onClick={markAll} className="text-sm text-violet-600 dark:text-violet-400 font-medium hover:underline">Mark all as read</button>}
+      </div>
+      {notifs.length===0?<EmptyState emoji="🔔" title="No notifications yet" desc="Updates about your events and clubs will appear here."/>:(
+        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
+          {notifs.map(n=>(
+            <button key={n.id} onClick={()=>!n.read&&markRead(n.id)} className={`w-full flex items-start gap-3 p-4 border-b border-slate-50 dark:border-slate-700 last:border-0 text-left transition hover:bg-slate-50 dark:hover:bg-slate-700/50 ${n.read?"opacity-60":""}`}>
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${typeColors[n.type]||typeColors.event}`}>{n.emoji}</div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between mb-0.5"><p className={`text-sm text-slate-800 dark:text-slate-200 ${n.read?"font-medium":"font-semibold"}`}>{n.title}</p>{!n.read&&<div className="w-2 h-2 rounded-full bg-violet-600 flex-shrink-0 ml-2"/>}</div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-snug">{n.desc}</p>
+                <p className="text-xs text-slate-400 mt-1">{n.time}</p>
+              </div>
+            </button>
           ))}
         </div>
       )}
@@ -2219,10 +2246,10 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
 
   const renderContent = () => {
     if (portal==="student") {
-      if (page==="dashboard") return <StudentDashboard setPage={goToPage} isGuest={isGuest} onLoginRequired={handleLoginRequired}/>;
+      if (page==="dashboard") return <StudentDashboard setPage={goToPage} isGuest={isGuest} onLoginRequired={handleLoginRequired} unread={unreadNotifs}/>;
       if (page==="clubs") return <ExploreClubs isGuest={isGuest} onLoginRequired={handleLoginRequired}/>;
       if (page==="applications") return isGuest?<EmptyState emoji="🔒" title="Sign in required" desc="Create an account to track your registrations." action="Sign In" onAction={handleLoginRequired}/>:<StudentApplications/>;
-      if (page==="messages") return isGuest?<EmptyState emoji="🔒" title="Sign in required" desc="Sign in to view your messages." action="Sign In" onAction={handleLoginRequired}/>:<MessagesPage canEdit={false}/>;
+      if (page==="messages") return isGuest?<EmptyState emoji="🔒" title="Sign in required" desc="Sign in to view your notifications." action="Sign In" onAction={handleLoginRequired}/>:<NotificationsPage notifs={notifState.notifs} markRead={notifState.markRead} markAll={notifState.markAll}/>;
       if (page==="profile") return isGuest?<EmptyState emoji="🔒" title="Sign in required" desc="Sign in to view your profile." action="Sign In" onAction={handleLoginRequired}/>:<StudentProfile/>;
     }
     if (portal==="club") {
@@ -2231,7 +2258,7 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
       if (page==="applications") return <RegistrationsPage/>;
       if (page==="announcements") return <AnnouncementsPage/>;
       if (page==="profile") return <ClubProfile/>;
-      if (page==="messages") return <MessagesPage canEdit={true}/>;
+      if (page==="messages") return <NotificationsPage notifs={notifState.notifs} markRead={notifState.markRead} markAll={notifState.markAll}/>;
       if (page==="recruitment") return <TeamRecruitmentPage/>;
     }
     if (portal==="faculty") {
@@ -2240,7 +2267,7 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
       if (page==="applications") return <RegistrationsPage/>;
       if (page==="audit") return <AuditTrailPage/>;
       if (page==="profile") return <FacultyProfile/>;
-      if (page==="messages") return <MessagesPage canEdit={true}/>;
+      if (page==="messages") return <NotificationsPage notifs={notifState.notifs} markRead={notifState.markRead} markAll={notifState.markAll}/>;
       if (page==="recruitment") return <TeamRecruitmentPage/>;
     }
     if (portal==="techAdmin") {
@@ -2268,7 +2295,7 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
         <aside className={`${sidebarOpen?"translate-x-0":"-translate-x-full"} md:translate-x-0 fixed md:relative z-30 h-full w-56 ${sidebarBg} flex flex-col flex-shrink-0 transition-transform duration-200 ease-in-out`}>
           <div className={`p-4 border-b ${sidebarBorder} flex-shrink-0`}><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center font-bold text-white text-sm flex-shrink-0">CS</div><div><p className="font-bold text-white text-sm">ClubSphere</p><p className={`text-xs ${isTechAdmin?"text-slate-500":"text-indigo-400"}`}>{isTechAdmin?"Platform Admin":selectedUniversity?.name||"Amity University"}</p></div></div></div>
           <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
-            {navItems.map(item=>{const Icon=item.icon;const active=page===item.id;return(<button key={item.id} onClick={()=>goToPage(item.id)} aria-current={active?"page":undefined} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${active?"bg-violet-600 text-white":sidebarText}`}><Icon size={15} className="flex-shrink-0"/><span className="flex-1 text-left">{item.label}</span>{item.badge&&<span className={`text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold flex-shrink-0 ${active?"bg-white/20 text-white":"bg-violet-600 text-white"}`}>{item.badge}</span>}</button>);})}
+            {navItems.map(item=>{const Icon=item.icon;const active=page===item.id;return(<button key={item.id} onClick={()=>goToPage(item.id)} aria-current={active?"page":undefined} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${active?"bg-violet-600 text-white":sidebarText}`}><Icon size={15} className="flex-shrink-0"/><span className="flex-1 text-left">{item.label}</span>{item.id==="messages"&&unreadNotifs>0&&<span className={`text-xs min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center font-bold flex-shrink-0 ${active?"bg-white/20 text-white":"bg-violet-600 text-white"}`}>{unreadNotifs}</span>}</button>);})}
           </nav>
           <div className={`p-3 border-t ${sidebarBorder} flex-shrink-0`}><div className="flex items-center gap-3 px-2 py-1.5"><div className="w-8 h-8 rounded-full bg-violet-600 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">{user.name[0]}</div><div className="flex-1 min-w-0"><p className="text-xs font-semibold text-white truncate">{user.name}</p><p className={`text-xs truncate ${isTechAdmin?"text-slate-500":"text-indigo-400"}`}>{user.sub}</p></div></div></div>
         </aside>
