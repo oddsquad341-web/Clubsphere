@@ -174,7 +174,7 @@ export async function fetchMyClub(): Promise<{ id: string; name: string; followe
   if (!supabase) return null;
   const { data: u } = await supabase.auth.getUser();
   if (!u.user) return null;
-  const { data: c } = await supabase.from("clubs").select("id,name").eq("admin_id", u.user.id).limit(1).maybeSingle();
+  const { data: c } = await supabase.from("clubs").select("id,name").or(`admin_id.eq.${u.user.id},faculty_id.eq.${u.user.id}`).limit(1).maybeSingle();
   if (!c) return null;
   const { data: s } = await supabase.from("club_stats").select("followers").eq("club_id", c.id).maybeSingle();
   return { id: c.id, name: c.name, followers: Number(s?.followers ?? 0) };

@@ -673,7 +673,7 @@ function useRoles() {
     return ()=>{ alive = false; };
   },[]);
   const addRoleRecord = async (r) => {
-    if (supabaseEnabled) { try { const c = await createRoleDb(r); setRoles(l=>[c,...l]); return true; } catch { add("Couldn't post role. Is a club linked to your account?","error"); return false; } }
+    if (supabaseEnabled) { try { const c = await createRoleDb(r); setRoles(l=>[c,...l]); return true; } catch { add("Couldn't post role. No club is assigned to your account yet.","error"); return false; } }
     setRoles(l=>[...l,{id:Date.now(),applied:0,...r}]); return true;
   };
   const removeRole = async (id) => {
@@ -1783,6 +1783,7 @@ function FacultyDashboard({ setPage }) {
   const [loading, setLoading] = useState(true);
   const { add } = useToast();
   const { profile: me } = useMyProfile();
+  const { club } = useMyClub();
   const { events } = useEvents();
   const { regs } = useClubRegistrations();
   useEffect(()=>{
@@ -1805,7 +1806,7 @@ function FacultyDashboard({ setPage }) {
       <div className="rounded-2xl p-6 text-white" style={{background:"linear-gradient(135deg,#1e1b4b 0%,#4c1d95 100%)"}}>
         <p className="text-violet-300 text-sm font-medium mb-1">Faculty Coordinator</p>
         <h2 className="text-2xl font-bold mb-1">{me.name||"Faculty"}</h2>
-        <p className="text-indigo-200 text-sm">{pendingList.length} event{pendingList.length!==1?"s":""} pending</p>
+        <p className="text-indigo-200 text-sm">{pendingList.length} event{pendingList.length!==1?"s":""} pending{club?` · ${club.name}`:""}</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <StatCard label="All Events" value={String(events.length)} sub="All time" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("eventmgmt")}/>
