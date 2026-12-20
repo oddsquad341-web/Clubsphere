@@ -1416,6 +1416,8 @@ function ClubDashboard({ setPage }) {
   const { events, setEvents, removeEvent, addEventRecord } = useEvents();
   const { followers, removeFollower, loading: followersLoading } = useFollowers();
   const { team: coreTeam } = useTeam();
+  const { regs } = useClubRegistrations();
+  const { club } = useMyClub();
   const [editEvents, setEditEvents] = useState(false);
   const [editFollowers, setEditFollowers] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -1427,12 +1429,12 @@ function ClubDashboard({ setPage }) {
     <div className="space-y-5">
       <div className="rounded-2xl p-6 text-white" style={{background:"linear-gradient(135deg,#1e1b4b 0%,#4c1d95 100%)"}}>
         <p className="text-violet-300 text-sm font-medium mb-1">Club Admin</p>
-        <h2 className="text-2xl font-bold mb-1">Tech Society</h2>
+        <h2 className="text-2xl font-bold mb-1">{club?.name||"Your Club"}</h2>
         <p className="text-indigo-200 text-sm">{events.length} events · {totalMembers} registered members</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <StatCard label="Total Events" value={String(events.length)} sub="All time" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("events")}/>
-        <StatCard label="Registrations" value="156" sub="This month" gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={()=>setPage("applications")}/>
+        <StatCard label="Registrations" value={String(regs.length)} sub="All time" gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={()=>setPage("applications")}/>
         <StatCard label="Registered Members" value={String(totalMembers)} sub={`${coreTeam.length} core · ${followers.length} followers`} gradient="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={()=>setPage("profile")}/>
         <StatCard label="Core Team" value={String(coreTeam.length)} gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={()=>setPage("profile")}/>
       </div>
@@ -1776,6 +1778,9 @@ function FacultyDashboard({ setPage }) {
   const [pendingList, setPendingList] = useState(supabaseEnabled ? [] : PENDING_EVENTS_DATA);
   const [loading, setLoading] = useState(true);
   const { add } = useToast();
+  const { profile: me } = useMyProfile();
+  const { events } = useEvents();
+  const { regs } = useClubRegistrations();
   useEffect(()=>{
     if (!supabaseEnabled) { const t=setTimeout(()=>setLoading(false),700); return()=>clearTimeout(t); }
     let alive = true;
@@ -1795,14 +1800,14 @@ function FacultyDashboard({ setPage }) {
     <div className="space-y-5">
       <div className="rounded-2xl p-6 text-white" style={{background:"linear-gradient(135deg,#1e1b4b 0%,#4c1d95 100%)"}}>
         <p className="text-violet-300 text-sm font-medium mb-1">Faculty Coordinator</p>
-        <h2 className="text-2xl font-bold mb-1">Dr. Priya Kapoor</h2>
-        <p className="text-indigo-200 text-sm">{pendingList.length} event{pendingList.length!==1?"s":""} pending · Tech Society</p>
+        <h2 className="text-2xl font-bold mb-1">{me.name||"Faculty"}</h2>
+        <p className="text-indigo-200 text-sm">{pendingList.length} event{pendingList.length!==1?"s":""} pending</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <StatCard label="All Events" value="34" sub="This year" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("eventmgmt")}/>
+        <StatCard label="All Events" value={String(events.length)} sub="All time" gradient="bg-gradient-to-br from-violet-500 to-indigo-700" onClick={()=>setPage("eventmgmt")}/>
         <StatCard label="Pending Approvals" value={String(pendingList.length)} sub="Tap to review" gradient="bg-gradient-to-br from-amber-400 to-orange-500" onClick={()=>setPage("eventmgmt")}/>
-        <StatCard label="Students Registered" value="892" sub="Across events" gradient="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={()=>setPage("applications")}/>
-        <StatCard label="Assigned Club" value="1" sub="Tech Society" gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={()=>setPage("profile")}/>
+        <StatCard label="Registrations" value={String(regs.length)} sub="Across events" gradient="bg-gradient-to-br from-emerald-400 to-teal-600" onClick={()=>setPage("applications")}/>
+        <StatCard label="Audit Trail" value="View" sub="Decision history" gradient="bg-gradient-to-br from-rose-400 to-pink-600" onClick={()=>setPage("audit")}/>
       </div>
       <Card>
         <SectionHeader title="Pending Approvals" action="See all" onAction={()=>setPage("eventmgmt")}/>
