@@ -212,8 +212,8 @@ function exportCSV(data, filename) {
   URL.revokeObjectURL(url);
 }
 
-function getMapsUrl(venue) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venue + ', Amity University Noida')}`;
+function getMapsUrl(venue, university = "") {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(university ? venue + ', ' + university : venue)}`;
 }
 
 // ─── SHARED COMPONENTS ────────────────────────────────────────────────────────
@@ -516,7 +516,7 @@ function CertificateModal({ app, onClose }) {
     ctx.fillStyle = '#94a3b8';
     ctx.font = '11px sans-serif';
     ctx.textAlign = 'left'; ctx.fillText('Faculty Coordinator', 140, 490);
-    ctx.textAlign = 'center'; ctx.fillText('Issued by ClubSphere · Amity University', 400, 490);
+    ctx.textAlign = 'center'; ctx.fillText('Issued by ClubSphere' + (profile.university ? ' · ' + profile.university : ''), 400, 490);
     ctx.textAlign = 'right'; ctx.fillText(new Date().toLocaleDateString('en-IN'), 660, 490);
   }, [app, certName, certLine]);
   const download = () => {
@@ -841,6 +841,7 @@ function ProfileProvider({ session, children }) {
 // ─── EVENT DETAIL MODAL ───────────────────────────────────────────────────────
 
 function EventDetailModal({ event, onClose, isGuest, onLoginRequired }) {
+  const { profile: viewer } = useMyProfile();
   const { add } = useToast();
   const [showPayment, setShowPayment] = useState(false);
   const [liveReg, setLiveReg] = useState(false);
@@ -886,7 +887,7 @@ function EventDetailModal({ event, onClose, isGuest, onLoginRequired }) {
                 <p className="text-xs text-slate-400 mb-0.5 flex items-center gap-1"><MapPin size={10}/>Venue</p>
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{event.venue}</p>
-                  <a href={getMapsUrl(event.venue)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 hover:underline ml-2 flex-shrink-0"><ExternalLink size={11}/>Maps</a>
+                  <a href={getMapsUrl(event.venue, viewer.university)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 hover:underline ml-2 flex-shrink-0"><ExternalLink size={11}/>Maps</a>
                 </div>
               </div>
             </div>
@@ -1197,6 +1198,8 @@ function StudentDashboard({ setPage, isGuest, onLoginRequired, unread=0 }) {
 }
 
 function StudentProfile() {
+  const { apps } = useMyApps();
+  const { clubs } = useClubs();
   const [editing, setEditing] = useState(false);
   const { profile, save } = useMyProfile();
   const [info, setInfo] = useState(profile);
@@ -1236,7 +1239,7 @@ function StudentProfile() {
       <Card>
         <SectionHeader title="Activity Summary"/>
         <div className="grid grid-cols-3 gap-3">
-          {[["Events Attended","1","🎤"],["Clubs Followed","4","💫"],["Certificates","1","🏆"]].map(([label,val,emoji])=>(
+          {[["Events Attended",String(apps.filter(a=>a.attended).length),"🎤"],["Clubs Followed",String(clubs.filter(c=>c.following).length),"💫"],["Certificates",String(apps.filter(a=>a.attended).length),"🏆"]].map(([label,val,emoji])=>(
             <div key={label} className="bg-slate-50 dark:bg-slate-700 rounded-xl p-3 text-center">
               <p className="text-2xl mb-1">{emoji}</p>
               <p className="text-xl font-bold text-slate-800 dark:text-slate-200">{val}</p>
@@ -1250,6 +1253,7 @@ function StudentProfile() {
 }
 
 function ExploreClubs({ isGuest, onLoginRequired }) {
+  const { profile: viewer } = useMyProfile();
   const { events } = useEvents();
   const { clubs, toggleFollowClub, loading: clubsLoading } = useClubs();
   const [search, setSearch] = useState("");
@@ -1266,7 +1270,7 @@ function ExploreClubs({ isGuest, onLoginRequired }) {
   return (
     <div className="space-y-5">
       {selectedEvent&&<EventDetailModal event={selectedEvent} onClose={()=>setSelectedEvent(null)} isGuest={isGuest} onLoginRequired={onLoginRequired}/>}
-      <div><h2 className="text-xl font-bold text-slate-800 dark:text-white">Explore Clubs</h2><p className="text-slate-400 text-sm">Discover all {clubs.length} clubs at Amity University</p></div>
+      <div><h2 className="text-xl font-bold text-slate-800 dark:text-white">Explore Clubs</h2><p className="text-slate-400 text-sm">Discover all {clubs.length} club{clubs.length!==1?"s":""}{viewer.university?` at ${viewer.university}`:""}</p></div>
       <div className="relative"><Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search clubs…" className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200"/></div>
       <div className="flex gap-2">{[["all","All"],["university","University"],["institute","Institute"]].map(([val,label])=>(<button key={val} onClick={()=>setLevel(val)} className={`px-3 py-1.5 rounded-full text-xs font-semibold transition border ${level===val?"bg-indigo-950 dark:bg-violet-600 text-white border-transparent":"bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-600 hover:border-slate-300"}`}>{label}</button>))}</div>
       <div className="flex gap-2 flex-wrap">{cats.map(c=>(<button key={c} onClick={()=>setCat(c)} className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${cat===c?"bg-violet-600 text-white":"bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"}`}>{c}</button>))}</div>
@@ -1827,6 +1831,7 @@ function FacultyDashboard({ setPage }) {
 }
 
 function EventManagementPage() {
+  const { profile: viewer } = useMyProfile();
   const { events, setEvents, removeEvent, addEventRecord } = useEvents();
   const [tab, setTab] = useState("all");
   const [editing, setEditing] = useState(false);
@@ -1864,7 +1869,7 @@ function EventManagementPage() {
                   <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-700 space-y-4">
                     <div className="grid grid-cols-2 gap-3">
                       {[["Date",e.date],["Time",e.time||"TBD"],["Registrations",`${e.registered}/${e.spots}`],["Fill Rate",`${Math.round((e.registered/e.spots)*100)}%`]].map(([label,val])=>(<div key={label} className="bg-slate-50 dark:bg-slate-700 rounded-xl p-3"><p className="text-xs text-slate-400 mb-0.5">{label}</p><p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{val}</p></div>))}
-                      {e.venue&&(<div className="bg-slate-50 dark:bg-slate-700 rounded-xl p-3 col-span-2"><p className="text-xs text-slate-400 mb-0.5">Venue</p><div className="flex items-center justify-between"><p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{e.venue}</p><a href={getMapsUrl(e.venue)} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 hover:underline"><ExternalLink size={11}/>Maps</a></div></div>)}
+                      {e.venue&&(<div className="bg-slate-50 dark:bg-slate-700 rounded-xl p-3 col-span-2"><p className="text-xs text-slate-400 mb-0.5">Venue</p><div className="flex items-center justify-between"><p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{e.venue}</p><a href={getMapsUrl(e.venue, viewer.university)} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-xs text-violet-600 dark:text-violet-400 hover:underline"><ExternalLink size={11}/>Maps</a></div></div>)}
                     </div>
                     {e.desc&&<div className="bg-slate-50 dark:bg-slate-700 rounded-xl p-3"><p className="text-xs text-slate-400 mb-1">Description</p><p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{e.desc}</p></div>}
                     <div className="flex gap-2">
@@ -2298,7 +2303,7 @@ function AppShell({ session = null, onAuthDone, onLogout }) {
       {isGuest&&<GuestBanner onLogin={handleLoginRequired}/>}
       <div className="flex flex-1 overflow-hidden">
         <aside className={`${sidebarOpen?"translate-x-0":"-translate-x-full"} md:translate-x-0 fixed md:relative z-30 h-full w-56 ${sidebarBg} flex flex-col flex-shrink-0 transition-transform duration-200 ease-in-out`}>
-          <div className={`p-4 border-b ${sidebarBorder} flex-shrink-0`}><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center font-bold text-white text-sm flex-shrink-0">CS</div><div><p className="font-bold text-white text-sm">ClubSphere</p><p className={`text-xs ${isTechAdmin?"text-slate-500":"text-indigo-400"}`}>{isTechAdmin?"Platform Admin":selectedUniversity?.name||"Amity University"}</p></div></div></div>
+          <div className={`p-4 border-b ${sidebarBorder} flex-shrink-0`}><div className="flex items-center gap-3"><div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center font-bold text-white text-sm flex-shrink-0">CS</div><div><p className="font-bold text-white text-sm">ClubSphere</p><p className={`text-xs ${isTechAdmin?"text-slate-500":"text-indigo-400"}`}>{isTechAdmin?"Platform Admin":selectedUniversity?.name||myProfile.university||"ClubSphere"}</p></div></div></div>
           <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
             {navItems.map(item=>{const Icon=item.icon;const active=page===item.id;return(<button key={item.id} onClick={()=>goToPage(item.id)} aria-current={active?"page":undefined} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${active?"bg-violet-600 text-white":sidebarText}`}><Icon size={15} className="flex-shrink-0"/><span className="flex-1 text-left">{item.label}</span>{item.id==="messages"&&unreadNotifs>0&&<span className={`text-xs min-w-[1.25rem] h-5 px-1 rounded-full flex items-center justify-center font-bold flex-shrink-0 ${active?"bg-white/20 text-white":"bg-violet-600 text-white"}`}>{unreadNotifs}</span>}</button>);})}
           </nav>
