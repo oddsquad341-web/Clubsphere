@@ -2442,9 +2442,6 @@ function LandingPage({ onGetStarted, onPricing, onPrivacy, onTerms }) {
       <section className="relative overflow-hidden pt-16 pb-20 px-4">
         <div className="absolute inset-0 pointer-events-none" style={{background: isDark ? "radial-gradient(ellipse at 50% 0%, rgba(124,58,237,0.15) 0%, transparent 70%)" : "radial-gradient(ellipse at 50% 0%, rgba(124,58,237,0.08) 0%, transparent 70%)"}}/>
         <div className="max-w-4xl mx-auto text-center relative">
-          <div className="inline-flex items-center gap-2 bg-violet-100 dark:bg-violet-900/30 text-violet-700 dark:text-violet-300 text-xs font-semibold px-3 py-1.5 rounded-full mb-6">
-            🎉 Now live at 4 universities
-          </div>
           <h1 className="text-4xl md:text-6xl font-black tracking-tight mb-6 leading-tight">
             One platform for<br/>
             <span className="text-transparent bg-clip-text" style={{backgroundImage: "linear-gradient(135deg, #7c3aed, #4f46e5)"}}>every university club</span>
@@ -2546,26 +2543,6 @@ function LandingPage({ onGetStarted, onPricing, onPrivacy, onTerms }) {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-20 px-4">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-black mb-3">Loved by students & admins</h2>
-          </div>
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map(t => (
-              <div key={t.name} className={`rounded-2xl p-6 border ${isDark ? "bg-slate-800 border-slate-700" : "bg-white border-slate-100 shadow-sm"}`}>
-                <p className={`text-sm leading-relaxed mb-4 ${isDark ? "text-slate-300" : "text-slate-600"}`}>"{t.quote}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0" style={{background:"linear-gradient(135deg,#7c3aed,#4f46e5)"}}>{t.avatar}</div>
-                  <div><p className="text-sm font-semibold">{t.name}</p><p className="text-xs text-slate-400">{t.role}</p></div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Pricing preview */}
       <section id="pricing" className={`py-20 px-4 ${isDark ? "bg-slate-900" : "bg-slate-50"}`}>
         <div className="max-w-5xl mx-auto text-center">
@@ -2601,7 +2578,7 @@ function LandingPage({ onGetStarted, onPricing, onPrivacy, onTerms }) {
         <div className="max-w-3xl mx-auto text-center">
           <div className="rounded-3xl p-10 text-white" style={{background:"linear-gradient(135deg,#1e1b4b 0%,#4c1d95 100%)"}}>
             <h2 className="text-3xl md:text-4xl font-black mb-3">Ready to transform campus life?</h2>
-            <p className="text-indigo-200 mb-8 text-lg">Join 12,000+ students already on ClubSphere</p>
+            <p className="text-indigo-200 mb-8 text-lg">Bring your clubs and events onto one platform</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button onClick={onGetStarted} className="bg-white text-violet-700 font-bold px-8 py-4 rounded-2xl text-base hover:bg-violet-50 active:scale-95 transition">Get Started Free →</button>
               <button className="border-2 border-white/30 text-white font-semibold px-8 py-4 rounded-2xl text-base hover:border-white/60 transition">Schedule a Demo</button>
