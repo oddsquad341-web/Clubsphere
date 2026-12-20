@@ -282,13 +282,13 @@ export async function setUserStatus(id: string | number, status: "active" | "sus
   if (error) throw error;
 }
 
-export interface AdminClub { id: string; name: string; category: string; emoji: string; level: string; admin_id: string | null; university: string; }
+export interface AdminClub { id: string; name: string; category: string; emoji: string; level: string; admin_id: string | null; faculty_id: string | null; university: string; }
 
 export async function fetchAdminClubs(): Promise<AdminClub[]> {
   if (!supabase) return [];
-  const { data, error } = await supabase.from("clubs").select("id,name,category,emoji,level,admin_id,universities(name)").order("name");
+  const { data, error } = await supabase.from("clubs").select("id,name,category,emoji,level,admin_id,faculty_id,universities(name)").order("name");
   if (error) throw error;
-  return (data ?? []).map((c: any) => ({ id: c.id, name: c.name, category: c.category ?? "General", emoji: c.emoji ?? "🏆", level: c.level ?? "university", admin_id: c.admin_id, university: c.universities?.name ?? "—" }));
+  return (data ?? []).map((c: any) => ({ id: c.id, name: c.name, category: c.category ?? "General", emoji: c.emoji ?? "🏆", level: c.level ?? "university", admin_id: c.admin_id, faculty_id: c.faculty_id ?? null, university: c.universities?.name ?? "—" }));
 }
 
 export async function createClubDb(c: { name: string; category: string; emoji: string; level: string; university_id: string | null }) {
@@ -305,6 +305,18 @@ export async function assignClubAdmin(clubId: string, userId: string) {
   const { error } = await supabase.from("clubs").update({ admin_id: userId }).eq("id", clubId);
   if (error) throw error;
   await supabase.from("profiles").update({ role: "club" }).eq("id", userId).eq("role", "student");
+}
+
+// Assigns (or, with userId = null, clears) the club's faculty coordinator. One club per faculty member.
+export async function assignClubFaculty(clubId: string, userId: string | null) {
+  if (!supabase) throw new Error("Supabase not configured");
+  if (userId) {
+    const { data: other } = await supabase.from("clubs").select("id,name").eq("faculty_id", userId).neq("id", clubId).limit(1).maybeSingle();
+    if (other) throw new Error(`Already the faculty of ${other.name}`);
+  }
+  const { error } = await supabase.from("clubs").update({ faculty_id: userId }).eq("id", clubId);
+  if (error) throw error;
+  if (userId) await supabase.from("profiles").update({ role: "faculty" }).eq("id", userId).eq("role", "student");
 }
 
 // ── Faculty approvals + audit trail ─────────────────────────────────────────

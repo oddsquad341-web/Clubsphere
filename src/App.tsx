@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useState, useEffect, useCallback, createContext, useContext, useRef } from "react";
-import { fetchEvents, createEventDb, deleteEventDb, getMyRegistration, registerForEvent, fetchClubs, setFollow, fetchMyApplications, fetchUniversities, createUniversityDb, setUniversityActive, setMyUniversity, fetchMyClub, fetchAnnouncements, createAnnouncementDb, deleteAnnouncementDb, fetchRoles, createRoleDb, deleteRoleDb, fetchUsers, updateUserRole, setUserStatus, currentUserId, logAudit, fetchAdminClubs, createClubDb, assignClubAdmin, fetchPendingEvents, setEventStatus, fetchApprovalAudit, fetchClubRegistrations, setAttendedDb, cancelRegistrationDb, fetchFollowers, removeFollowerDb, fetchSettings, saveSettings, DEFAULT_SETTINGS, fetchMyClubProfile, fetchClubProfileById, saveClubProfile, payForEvent, checkInRegistration, fetchMyProfile, saveMyProfile, uploadPoster, fetchNotifications, markNotifRead, markAllNotifsRead, subscribeNotifications, fetchTeam, addTeamMemberDb, removeTeamMemberDb, fetchAnalytics } from "./lib/data";
+import { fetchEvents, createEventDb, deleteEventDb, getMyRegistration, registerForEvent, fetchClubs, setFollow, fetchMyApplications, fetchUniversities, createUniversityDb, setUniversityActive, setMyUniversity, fetchMyClub, fetchAnnouncements, createAnnouncementDb, deleteAnnouncementDb, fetchRoles, createRoleDb, deleteRoleDb, fetchUsers, updateUserRole, setUserStatus, currentUserId, logAudit, fetchAdminClubs, createClubDb, assignClubAdmin, assignClubFaculty, fetchPendingEvents, setEventStatus, fetchApprovalAudit, fetchClubRegistrations, setAttendedDb, cancelRegistrationDb, fetchFollowers, removeFollowerDb, fetchSettings, saveSettings, DEFAULT_SETTINGS, fetchMyClubProfile, fetchClubProfileById, saveClubProfile, payForEvent, checkInRegistration, fetchMyProfile, saveMyProfile, uploadPoster, fetchNotifications, markNotifRead, markAllNotifsRead, subscribeNotifications, fetchTeam, addTeamMemberDb, removeTeamMemberDb, fetchAnalytics } from "./lib/data";
 import QRCode from "qrcode";
 import jsQR from "jsqr";
 import { pushSupported, pushEnabled, enablePush, disablePush } from "./lib/push";
@@ -2053,6 +2053,7 @@ function TechAdminClubs() {
   },[]);
   useEffect(()=>{ load(); },[load]);
   const candidates = users.filter(u=>u.role!=="techAdmin"&&u.status==="active");
+  const facultyCandidates = users.filter(u=>(u.role==="faculty"||u.role==="student")&&u.status==="active");
   const createClub = async () => {
     const name = sanitizeText(fields.name,80);
     if (!name){add("Club name required","error");return;}
@@ -2070,11 +2071,21 @@ function TechAdminClubs() {
     logAudit(`Assigned club admin (${club.name})`, u?.email||"");
     add(`${u?.name} is now admin of ${club.name}`); load();
   };
+  const assignFac = async (club, value) => {
+    if (!value) return;
+    const userId = value==="__none__" ? null : value;
+    const u = users.find(x=>x.id===userId);
+    if (!window.confirm(userId ? `Make ${u?.name} the faculty coordinator of ${club.name}?` : `Remove the faculty coordinator from ${club.name}?`)) return;
+    try { await assignClubFaculty(club.id, userId); }
+    catch (e) { add(e?.message?.startsWith("Already")?e.message:"Couldn't assign faculty","error"); return; }
+    logAudit(userId ? `Assigned club faculty (${club.name})` : `Removed club faculty (${club.name})`, u?.email||"");
+    add(userId ? `${u?.name} is now faculty of ${club.name}` : `Faculty removed from ${club.name}`); load();
+  };
   const inputCls = "w-full border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400";
   if (loading) return <SkeletonPage/>;
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between"><div><h2 className="text-xl font-bold text-slate-800 dark:text-white">All Clubs</h2><p className="text-slate-400 text-sm">{clubs.length} clubs · create clubs and assign their admins</p></div><button onClick={()=>setShowForm(v=>!v)} className="flex items-center gap-2 bg-violet-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-violet-700 active:scale-95 transition font-medium"><Plus size={14}/>New Club</button></div>
+      <div className="flex items-center justify-between"><div><h2 className="text-xl font-bold text-slate-800 dark:text-white">All Clubs</h2><p className="text-slate-400 text-sm">{clubs.length} club{clubs.length!==1?"s":""} · create clubs, assign admins and faculty</p></div><button onClick={()=>setShowForm(v=>!v)} className="flex items-center gap-2 bg-violet-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-violet-700 active:scale-95 transition font-medium"><Plus size={14}/>New Club</button></div>
       {showForm&&(<Card className="border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-900/20"><div className="flex justify-between mb-3"><h3 className="font-semibold text-slate-800 dark:text-slate-200">New Club</h3><button onClick={()=>setShowForm(false)} className="text-slate-400 p-1" aria-label="Close"><X size={16}/></button></div>
         <div className="grid md:grid-cols-2 gap-3 mb-3">
           {[["Club Name","name"],["Category","category"],["Emoji","emoji"]].map(([label,key])=>(<div key={key}><label className="text-xs text-slate-500 dark:text-slate-400 mb-1 block font-medium">{label}</label><input value={fields[key]} onChange={e=>setFields(f=>({...f,[key]:e.target.value}))} className={inputCls}/></div>))}
@@ -2084,11 +2095,11 @@ function TechAdminClubs() {
         <button onClick={createClub} className="bg-violet-600 text-white px-5 py-2 rounded-xl text-sm hover:bg-violet-700 active:scale-95 transition font-medium">Create Club</button>
       </Card>)}
       {clubs.length===0?<EmptyState emoji="🏆" title="No clubs yet" desc="Create the first club, then assign an admin." action="New Club" onAction={()=>setShowForm(true)}/>:(
-        <div className="space-y-3">{clubs.map(c=>{ const admin = users.find(u=>u.id===c.admin_id); return (
+        <div className="space-y-3">{clubs.map(c=>{ const admin = users.find(u=>u.id===c.admin_id); const fac = users.find(u=>u.id===c.faculty_id); return (
           <Card key={c.id}><div className="flex items-start gap-3 flex-wrap">
             <div className="w-11 h-11 rounded-xl bg-violet-50 dark:bg-violet-900/30 flex items-center justify-center text-xl flex-shrink-0">{c.emoji}</div>
-            <div className="flex-1 min-w-0"><p className="font-semibold text-slate-800 dark:text-slate-200">{c.name}</p><p className="text-xs text-slate-400">{c.category} · {c.university} · {c.level}</p><p className="text-xs mt-1 text-slate-500 dark:text-slate-400">Admin: {admin?<span className="font-medium">{admin.name}</span>:<span className="text-amber-600 dark:text-amber-400">none assigned</span>}</p></div>
-            <select aria-label={`Assign admin for ${c.name}`} value="" onChange={e=>assign(c,e.target.value)} className="text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 max-w-[11rem]"><option value="">{admin?"Change admin…":"Assign admin…"}</option>{candidates.map(u=>(<option key={u.id} value={u.id}>{u.name} ({u.email})</option>))}</select>
+            <div className="flex-1 min-w-0"><p className="font-semibold text-slate-800 dark:text-slate-200">{c.name}</p><p className="text-xs text-slate-400">{c.category} · {c.university} · {c.level}</p><p className="text-xs mt-1 text-slate-500 dark:text-slate-400">Admin: {admin?<span className="font-medium">{admin.name}</span>:<span className="text-amber-600 dark:text-amber-400">none assigned</span>} · Faculty: {fac?<span className="font-medium">{fac.name}</span>:<span className="text-amber-600 dark:text-amber-400">none assigned</span>}</p></div>
+            <div className="flex flex-col gap-2"><select aria-label={`Assign admin for ${c.name}`} value="" onChange={e=>assign(c,e.target.value)} className="text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 max-w-[11rem]"><option value="">{admin?"Change admin…":"Assign admin…"}</option>{candidates.map(u=>(<option key={u.id} value={u.id}>{u.name} ({u.email})</option>))}</select><select aria-label={`Assign faculty for ${c.name}`} value="" onChange={e=>assignFac(c,e.target.value)} className="text-xs border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 max-w-[11rem]"><option value="">{fac?"Change faculty…":"Assign faculty…"}</option>{fac&&<option value="__none__">Remove faculty</option>}{facultyCandidates.filter(u=>u.id!==c.faculty_id).map(u=>(<option key={u.id} value={u.id}>{u.name} ({u.email})</option>))}</select></div>
           </div></Card>); })}</div>
       )}
     </div>
